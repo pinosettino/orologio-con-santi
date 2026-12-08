@@ -226,13 +226,16 @@ public abstract class ClockWidget extends AppWidgetProvider {
         rv.setTextViewText(R.id.date, dateText);
         rv.setTextViewText(R.id.saint, saint);
         rv.setTextViewTextSize(R.id.saint, TypedValue.COMPLEX_UNIT_SP, saintSp);
+        // la riga della festa occupa sempre il suo spazio (anche vuota): cosi' l'orologio
+        // non cambia posizione quando si passa da un giorno con festa a uno senza
         if (feastLine.length() > 0) {
             rv.setTextViewText(R.id.feast, feastLine);
             rv.setTextViewTextSize(R.id.feast, TypedValue.COMPLEX_UNIT_SP, feastSp);
-            rv.setViewVisibility(R.id.feast, View.VISIBLE);
         } else {
-            rv.setViewVisibility(R.id.feast, View.GONE);
+            rv.setTextViewText(R.id.feast, " ");
+            rv.setTextViewTextSize(R.id.feast, TypedValue.COMPLEX_UNIT_SP, saintMaxSp());
         }
+        rv.setViewVisibility(R.id.feast, View.VISIBLE);
 
         rv.removeAllViews(R.id.note_flipper);
         for (String piece : pieces) {
