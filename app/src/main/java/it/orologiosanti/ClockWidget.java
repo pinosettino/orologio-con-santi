@@ -42,6 +42,7 @@ public abstract class ClockWidget extends AppWidgetProvider {
     static final int MIN_SP = 11;
     static final int PAD_DP = 10;       // deve coincidere con il padding nei layout
     static final int MAX_PIECES = 30;   // massimo di pezzi dell'appunto
+    static final String SEP = " \u2022 ";   // separatore tra santo e festa variabile
 
     /** App Orologio piu' comuni, usate se il telefono non risponde al comando standard. */
     private static final String[] CLOCK_PACKAGES = {
@@ -177,6 +178,7 @@ public abstract class ClockWidget extends AppWidgetProvider {
         String key = Dates.key(shown);
         String dateText = Dates.widgetLabel(shown);
         String saint = Saints.get(ctx, shown.get(Calendar.MONTH), shown.get(Calendar.DAY_OF_MONTH));
+        List<String> feasts = Feasts.get(ctx, shown);
         String note = off < 0 ? "" : db.getNote(key);
 
         // larghezza disponibile
@@ -194,29 +196,42 @@ public abstract class ClockWidget extends AppWidgetProvider {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(Typeface.DEFAULT);
 
-        // santo: si rimpicciolisce finche' entra
+        // santo (+ eventuale festa variabile): si rimpicciolisce finche' entra
         int saintSp = saintMaxSp();
-        while (saintSp > MIN_SP) {
-            paint.setTextSize(sp(dm, saintSp));
-            if (paint.measureText(saint) <= fullPx) {
-                break;
+        List<String> saintPieces = null;     // null = una sola riga ferma
+        String saintLine = saint;
+        if (feasts.isEmpty()) {
+            saintSp = fitSp(dm, paint, saint, fullPx, saintMaxSp(), MIN_SP);
+        } else {
+            StringBuilder sb = new StringBuilder(saint);
+            for (String f : feasts) {
+                if (sb.length() > 0) {
+                    sb.append(SEP);
+                }
+                sb.append(f);
             }
-            saintSp--;
+            saintLine = sb.toString();
+            // prima prova: tutto su una riga, riducendo al massimo di 3 sp
+            int minCombined = Math.max(MIN_SP, saintMaxSp() - 3);
+            int sp = fitSp(dm, paint, saintLine, fullPx, saintMaxSp(), minCombined);
+            paint.setTextSize(sp(dm, sp));
+            if (paint.measureText(saintLine) <= fullPx) {
+                saintSp = sp;
+            } else {
+                // non entra: scorre. Prima il santo (con la sua dimensione), poi il separatore e la festa
+                saintSp = fitSp(dm, paint, saint, fullPx, saintMaxSp(), MIN_SP);
+                paint.setTextSize(sp(dm, saintSp));
+                StringBuilder msg = new StringBuilder(saint);
+                for (String f : feasts) {
+                    msg.append("#").append(saint.length() > 0 ? SEP.trim() + " " : "").append(f);
+                }
+                saintPieces = TextPager.build(msg.toString(), newMeter(paint), fullPx, MAX_PIECES);
+            }
         }
 
         // appunto: pezzi che scorrono da soli
         paint.setTextSize(sp(dm, noteSp()));
-        TextPager.Meter meter = new TextPager.Meter() {
-            @Override
-            public float width(String s) {
-                return paint.measureText(s);
-            }
-
-            @Override
-            public int fit(String s, float maxWidth) {
-                return paint.breakText(s, true, maxWidth, null);
-            }
-        };
+        TextPager.Meter meter = newMeter(paint);
         // il messaggio fisso (valido ogni giorno) si accoda all'appunto del giorno
         String fixed = FixedNote.get(ctx);
         String all = note;
@@ -228,8 +243,24 @@ public abstract class ClockWidget extends AppWidgetProvider {
         // costruzione del widget
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutRes(nero));
         rv.setTextViewText(R.id.date, dateText);
-        rv.setTextViewText(R.id.saint, saint);
+        rv.setTextViewText(R.id.saint, saintLine);
         rv.setTextViewTextSize(R.id.saint, TypedValue.COMPLEX_UNIT_SP, saintSp);
+
+        rv.removeAllViews(R.id.saint_flipper);
+        if (saintPieces != null && saintPieces.size() > 1) {
+            for (String piece : saintPieces) {
+                RemoteViews item = new RemoteViews(ctx.getPackageName(),
+                        nero ? R.layout.note_piece_nero : R.layout.note_piece);
+                item.setTextViewText(R.id.note_piece, piece);
+                item.setTextViewTextSize(R.id.note_piece, TypedValue.COMPLEX_UNIT_SP, saintSp);
+                rv.addView(R.id.saint_flipper, item);
+            }
+            rv.setViewVisibility(R.id.saint, View.GONE);
+            rv.setViewVisibility(R.id.saint_flipper, View.VISIBLE);
+        } else {
+            rv.setViewVisibility(R.id.saint, View.VISIBLE);
+            rv.setViewVisibility(R.id.saint_flipper, View.GONE);
+        }
 
         rv.removeAllViews(R.id.note_flipper);
         for (String piece : pieces) {
@@ -273,6 +304,33 @@ public abstract class ClockWidget extends AppWidgetProvider {
         }
 
         mgr.updateAppWidget(id, rv);
+    }
+
+    /** Corpo piu' grande (tra max e min, in sp) con cui text entra in width; min se non entra mai. */
+    private static int fitSp(DisplayMetrics dm, Paint paint, String text, float width, int max, int min) {
+        int sp = max;
+        while (sp > min) {
+            paint.setTextSize(sp(dm, sp));
+            if (paint.measureText(text) <= width) {
+                break;
+            }
+            sp--;
+        }
+        return sp;
+    }
+
+    private static TextPager.Meter newMeter(final Paint paint) {
+        return new TextPager.Meter() {
+            @Override
+            public float width(String s) {
+                return paint.measureText(s);
+            }
+
+            @Override
+            public int fit(String s, float maxWidth) {
+                return paint.breakText(s, true, maxWidth, null);
+            }
+        };
     }
 
     // ------------------------------------------------------------------ sveglia e app Orologio

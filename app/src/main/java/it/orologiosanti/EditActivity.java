@@ -46,6 +46,9 @@ public class EditActivity extends Activity {
         }
         Calendar day = Dates.fromKey(key);
         String saint = Saints.get(this, day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
+        for (String f : Feasts.get(this, day)) {
+            saint = saint.length() > 0 ? saint + ClockWidget.SEP + f : f;
+        }
 
         final float d = getResources().getDisplayMetrics().density;
         int pad = (int) (16 * d);
