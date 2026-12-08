@@ -148,17 +148,22 @@
         android:textColor="#FFFFFF"
         android:textSize="17sp" />
 
-    <!-- santo + festa variabile quando non entrano in una riga: pezzi che girano da soli (come l'appunto) -->
-    <ViewFlipper
-        android:id="@+id/saint_flipper"
+    <!-- festa del giorno: seconda riga, visibile solo se c'e' una festa -->
+    <TextView
+        android:id="@+id/feast"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="0dp"
-        android:autoStart="true"
-        android:flipInterval="3000"
-        android:inAnimation="@anim/note_in"
-        android:outAnimation="@anim/note_out"
-        android:visibility="gone" />
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:shadowColor="#AA000000"
+        android:shadowDx="1"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:singleLine="true"
+        android:textColor="#FFFFFF"
+        android:visibility="gone"
+        android:textSize="17sp" />
 
     <!-- riga dell'appunto: i pezzi vengono aggiunti dal codice e girano da soli ogni 3 secondi -->
     <FrameLayout

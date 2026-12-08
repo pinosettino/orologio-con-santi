@@ -196,38 +196,19 @@ public abstract class ClockWidget extends AppWidgetProvider {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(Typeface.DEFAULT);
 
-        // santo (+ eventuale festa variabile): si rimpicciolisce finche' entra
-        int saintSp = saintMaxSp();
-        List<String> saintPieces = null;     // null = una sola riga ferma
-        String saintLine = saint;
-        if (feasts.isEmpty()) {
-            saintSp = fitSp(dm, paint, saint, fullPx, saintMaxSp(), MIN_SP);
-        } else {
-            StringBuilder sb = new StringBuilder(saint);
-            for (String f : feasts) {
-                if (sb.length() > 0) {
-                    sb.append(SEP);
-                }
-                sb.append(f);
+        // santo: prima riga, si rimpicciolisce finche' entra
+        int saintSp = fitSp(dm, paint, saint, fullPx, saintMaxSp(), MIN_SP);
+
+        // festa variabile: seconda riga (solo se c'e'), anch'essa si rimpicciolisce finche' entra
+        StringBuilder fb = new StringBuilder();
+        for (String f : feasts) {
+            if (fb.length() > 0) {
+                fb.append(SEP);
             }
-            saintLine = sb.toString();
-            // prima prova: tutto su una riga, riducendo al massimo di 3 sp
-            int minCombined = Math.max(MIN_SP, saintMaxSp() - 3);
-            int sp = fitSp(dm, paint, saintLine, fullPx, saintMaxSp(), minCombined);
-            paint.setTextSize(sp(dm, sp));
-            if (paint.measureText(saintLine) <= fullPx) {
-                saintSp = sp;
-            } else {
-                // non entra: scorre. Prima il santo (con la sua dimensione), poi il separatore e la festa
-                saintSp = fitSp(dm, paint, saint, fullPx, saintMaxSp(), MIN_SP);
-                paint.setTextSize(sp(dm, saintSp));
-                StringBuilder msg = new StringBuilder(saint);
-                for (String f : feasts) {
-                    msg.append("#").append(saint.length() > 0 ? SEP.trim() + " " : "").append(f);
-                }
-                saintPieces = TextPager.build(msg.toString(), newMeter(paint), fullPx, MAX_PIECES);
-            }
+            fb.append(f);
         }
+        String feastLine = fb.toString();
+        int feastSp = fitSp(dm, paint, feastLine, fullPx, saintMaxSp(), MIN_SP);
 
         // appunto: pezzi che scorrono da soli
         paint.setTextSize(sp(dm, noteSp()));
@@ -243,23 +224,14 @@ public abstract class ClockWidget extends AppWidgetProvider {
         // costruzione del widget
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), layoutRes(nero));
         rv.setTextViewText(R.id.date, dateText);
-        rv.setTextViewText(R.id.saint, saintLine);
+        rv.setTextViewText(R.id.saint, saint);
         rv.setTextViewTextSize(R.id.saint, TypedValue.COMPLEX_UNIT_SP, saintSp);
-
-        rv.removeAllViews(R.id.saint_flipper);
-        if (saintPieces != null && saintPieces.size() > 1) {
-            for (String piece : saintPieces) {
-                RemoteViews item = new RemoteViews(ctx.getPackageName(),
-                        nero ? R.layout.note_piece_nero : R.layout.note_piece);
-                item.setTextViewText(R.id.note_piece, piece);
-                item.setTextViewTextSize(R.id.note_piece, TypedValue.COMPLEX_UNIT_SP, saintSp);
-                rv.addView(R.id.saint_flipper, item);
-            }
-            rv.setViewVisibility(R.id.saint, View.GONE);
-            rv.setViewVisibility(R.id.saint_flipper, View.VISIBLE);
+        if (feastLine.length() > 0) {
+            rv.setTextViewText(R.id.feast, feastLine);
+            rv.setTextViewTextSize(R.id.feast, TypedValue.COMPLEX_UNIT_SP, feastSp);
+            rv.setViewVisibility(R.id.feast, View.VISIBLE);
         } else {
-            rv.setViewVisibility(R.id.saint, View.VISIBLE);
-            rv.setViewVisibility(R.id.saint_flipper, View.GONE);
+            rv.setViewVisibility(R.id.feast, View.GONE);
         }
 
         rv.removeAllViews(R.id.note_flipper);
