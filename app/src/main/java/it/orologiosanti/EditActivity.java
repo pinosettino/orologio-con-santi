@@ -29,6 +29,7 @@ import java.util.Calendar;
  */
 public class EditActivity extends Activity {
     static final String EXTRA_KEY = "key";
+    static final String EXTRA_INFO = "info";   // true = finestra "santi, feste e luna" (senza tastiera)
     static final int MAX_CHARS = 300;
 
     private String key;
@@ -40,6 +41,10 @@ public class EditActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         key = getIntent().getStringExtra(EXTRA_KEY);
+        if (getIntent().getBooleanExtra(EXTRA_INFO, false)) {
+            showInfo();
+            return;
+        }
         if (key == null || key.compareTo(Dates.key(Dates.today())) < 0) {
             finish();   // giorni passati: non modificabili
             return;
@@ -134,6 +139,15 @@ public class EditActivity extends Activity {
                 }
             }
         }, 250);
+    }
+
+    /** Finestra informativa del giorno (santi, feste, luna): niente tastiera, anche per i giorni passati. */
+    private void showInfo() {
+        Calendar day = key == null ? Dates.today() : Dates.fromKey(key);
+        setContentView(DayInfo.build(this, day));
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        getWindow().setLayout((int) (dm.widthPixels * 0.94f), ViewGroup.LayoutParams.WRAP_CONTENT);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 
     private TextView label(String text, float d, int topDp) {

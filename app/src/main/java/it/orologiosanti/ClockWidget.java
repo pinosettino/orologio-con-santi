@@ -278,6 +278,16 @@ public abstract class ClockWidget extends AppWidgetProvider {
                     PendingIntent.getActivity(ctx, id, edit, pendingFlags()));
         }
 
+        // toccando il santo (o la festa) si apre la finestra con tutti i santi, le feste e la luna
+        Intent info = new Intent(ctx, EditActivity.class);
+        info.putExtra(EditActivity.EXTRA_KEY, key);
+        info.putExtra(EditActivity.EXTRA_INFO, true);
+        info.setData(Uri.parse("orologiosanti://day/" + key));
+        info.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent infoPi = PendingIntent.getActivity(ctx, id, info, pendingFlags());
+        rv.setOnClickPendingIntent(R.id.saint, infoPi);
+        rv.setOnClickPendingIntent(R.id.feast, infoPi);
+
         mgr.updateAppWidget(id, rv);
     }
 
